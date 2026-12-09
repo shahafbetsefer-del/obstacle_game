@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>אולטימייט שיפט - נהיגה ושליטה בזמן אמת</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --card: #121b33;
+      --card-2: #192547;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --gold: #fbbf24;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Hebrew", sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hud-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      min-width: 112px;
+    }
+
+    .hud-box small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .hud-box strong {
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .hud-box.title-box strong {
+      color: #67e8f9;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .choice-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .choice-card:hover {
+      border-color: var(--accent);
+    }
+
+    .primary-btn, .secondary-btn {
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #051122;
+      width: 100%;
+    }
+
+    .secondary-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      max-width: 820px;
+      height: 440px;
+      border-radius: 16px;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      background: #0b1326;
+      display: block;
+    }
+
+    .drive-bar {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .touch-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      background: var(--accent);
+      color: #061021;
+    }
+
+    .shop-grid, .titles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .card-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gold { color: var(--gold); font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div>
+        <h1>אולטימייט שיפט – שליטה חיה</h1>
+        <p>2 פגיעות באדום = פסילה והתחלת השלב מחדש • חצים / WASD / רווח לטורבו</p>
+      </div>
+      <div class="hud-group">
+        <div class="hud-box">
+          <small>גביעים</small>
+          <strong id="hudTrophies">0</strong>
+        </div>
+        <div class="hud-box title-box">
+          <small>תואר</small>
+          <strong id="hudTitle">מתחיל</strong>
+        </div>
+        <div class="hud-box">
+          <small>שלב וקושי</small>
+          <strong id="hudStage">1 • קושי 1</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabPlay" onclick="switchTab('play')">מסלול ונהיגה</button>
+      <button class="tab-btn" id="tabShop" onclick="switchTab('shop')">חנות דמויות וסקינים</button>
+      <button class="tab-btn" id="tabTitles" onclick="switchTab('titles')">תארים וכלים</button>
+    </div>
+
+    <section id="playSection" class="panel">
+      <div id="choosePanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="margin:0 0 4px;" id="chooseTitle">שלב 1 – בחר 1 מתוך 3 אפשרויות</h2>
+            <p class="muted" style="margin:0;">המסלול ייבנה ויתאים את עצמו למה שבחרת (מרוץ, תעופה, שחייה או טיפוס) ברמת קושי עולה.</p>
+          </div>
+          <button class="secondary-btn" onclick="shuffleOptions()">החלף 3 אפשרויות</button>
+        </div>
+        <div class="choices-grid" id="choicesGrid"></div>
+      </div>
+
+      <div id="drivePanel" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="margin:0;" id="driveHeading">נהיגה בשלב</h2>
+            <p class="muted" style="margin:2px 0 0;" id="driveSub">פגיעה שנייה באדום מחזירה אותך להתחלת השלב!</p>
+          </div>
+          <button class="secondary-btn" onclick="returnToChoose()">שנה בחירה לשלב</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="gameCanvas" width="820" height="440"></canvas>
+          <div class="drive-bar">
+            <div>
+              <strong>שליטה:</strong> ⬅️ ➡️ / A-D להיגוי, ⬆️ / W להאצה, <strong>רווח (Space)</strong> לטורבו. <strong>2 אדומים = מוות וריסט לשלב.</strong>
+            </div>
+            <div class="touch-pad">
+              <button class="touch-btn" id="btnLeft">⬅️ שמאלה</button>
+              <button class="touch-btn" id="btnBoost">⚡ טורבו</button>
+              <button class="touch-btn" id="btnRight">ימינה ➡️</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopSection" class="panel hidden">
+      <h2 style="margin:0 0 4px;">חנות דמויות וסקינים</h2>
+      <p class="muted" style="margin:0;">יתרת גביעים: <span class="gold" id="shopBalance">0</span></p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </section>
+
+    <section id="titlesSection" class="panel hidden">
+      <h2 style="margin:0 0 4px;">תארים אגדיים והתקדמות</h2>
+      <p class="muted" style="margin:0;">100,000 = המטורף • 500,000 = המופלא • 1,000,000 = בלתי ניתן לעצירה</p>
+      <div class="titles-grid" id="titlesGrid"></div>
+      <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="secondary-btn" onclick="cheatTrophies(100000)">+100,000 גביעים (בדיקה)</button>
+        <button class="secondary-btn" onclick="resetGame()">איפוס מלא</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SAVE_KEY = "ultimate_shift_live_drive_v2";
+    const MAX_RED_HITS = 2;
+
+    const OPTIONS = [
+      {
+        id: "car",
+        name: "רכב מרוץ",
+        icon: "🚗",
+        mode: "מרוץ",
+        color: "#ef4444",
+        accent: "#fca5a5",
+        desc: "אחיזת כביש גבוהה וטורבו חזק. השלב יותאם למסלול אספלט מהיר עם שיקיינים.",
+        speedMult: 1.12,
+        handleMult: 1.05
+      },
+      {
+        id: "plane",
+        name: "מטוס סילון",
+        icon: "✈️",
+        mode: "תעופה",
+        color: "#38bdf8",
+        accent: "#bae6fd",
+        desc: "תמרון זריז מעל המסלול. השלב יותאם למסלול תעופה עם זרמי אוויר ומכשולים בגובה.",
+        speedMult: 1.18,
+        handleMult: 1.15
+      },
+      {
+        id: "boat",
+        name: "סירת מרוץ",
+        icon: "🚤",
+        mode: "שחייה",
+        color: "#06b6d4",
+        accent: "#a5f3fc",
+        desc: "גלישה מהירה על מים. השלב יותאם למסלול מים/שחייה עם גלים ומערבולות.",
+        speedMult: 1.06,
+        handleMult: 1.08
+      },
+      {
+        id: "glider",
+        name: "דאון שמיים",
+        icon: "🪂",
+        mode: "תעופה",
+        color: "#a855f7",
+        accent: "#e9d5ff",
+        desc: "דאייה חלקה וחסכונית בטורבו. השלב יותאם לזרמי אוויר מתפתלים.",
+        speedMult: 1.02,
+        handleMult: 1.22
+      },
+      {
+        id: "climber",
+        name: "מטפס בכפפות",
+        icon: "🧗",
+        mode: "טיפוס",
+        color: "#f97316",
+        accent: "#fed7aa",
+        desc: "אחיזה מדויקת ומעבר מכשולים צפופים. השלב יותאם לקיר/מסלול טיפוס תלול.",
+        speedMult: 0.98,
+        handleMult: 1.26
+      }
+    ];
+
+    const SHOP = [
+      { id: "c_ace", cat: "דמות", name: "נהג על (Ace)", price: 200, desc: "קסדה ומסלול מרוץ ממוקד." },
+      { id: "s_neon", cat: "סקין לרכב/כלי", name: "סקין ניאון זוהר", price: 450, desc: "הילה זוהרת סביב הכלי שלך." },
+      { id: "s_flame", cat: "סקין לרכב/כלי", name: "סקין להבות טורבו", price: 1200, desc: "להבות טורבו מוגברות בעת האצה." },
+      { id: "s_glove", cat: "כפפות טיפוס", name: "כפפות טיפוס זהב", price: 2500, desc: "עיצוב אחיזה יוקרתי לשלבי טיפוס." },
+      { id: "s_crown", cat: "סקין לרכב/כלי", name: "סקין מלכותי מיליון", price: 20000, desc: "גימור זהב מלא לאלופים." }
+    ];
+
+    const TITLES = [
+      { req: 1000000, name: "בלתי ניתן לעצירה" },
+      { req: 500000, name: "המופלא" },
+      { req: 100000, name: "המטורף" },
+      { req: 0, name: "מתחיל" }
+    ];
+
+    let game = {
+      trophies: 0,
+      stage: 1,
+      owned: ["c_ace"],
+      equippedSkin: null,
+      choices: []
+    };
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const keys = { left: false, right: false, up: false, boost: false };
+    let animId = null;
+    let runState = null;
+    let lastTime = 0;
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) game = { ...game, ...JSON.parse(raw) };
+      } catch (e) {}
+      if (!Array.isArray(game.choices) || game.choices.length !== 3) {
+        game.choices = drawThree();
+      }
+      saveGame();
+    }
+
+    function saveGame() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch (e) {}
+    }
+
+    function drawThree() {
+      const pool = [...OPTIONS];
+      const out = [];
+      while (out.length < 3 && pool.length) {
+        out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      return out;
+    }
+
+    function shuffleOptions() {
+      game.choices = drawThree();
+      saveGame();
+      renderChoices();
+    }
+
+    function getTitle(t = game.trophies) {
+      return TITLES.find(item => t >= item.req).name;
+    }
+
+    function refreshHUD() {
+      document.getElementById("hudTrophies").textContent = game.trophies.toLocaleString("he-IL");
+      document.getElementById("hudTitle").textContent = getTitle();
+      document.getElementById("hudStage").textContent = `${game.stage} • קושי ${game.stage}`;
+      document.getElementById("shopBalance").textContent = game.trophies.toLocaleString("he-IL");
+    }
+
+    function switchTab(name) {
+      ["play", "shop", "titles"].forEach(t => {
+        document.getElementById("tab" + cap(t)).classList.toggle("active", t === name);
+        document.getElementById(t + "Section").classList.toggle("hidden", t !== name);
+      });
+      if (name === "shop") renderShop();
+      if (name === "titles") renderTitles();
+      if (name === "play" && !runState) renderChoices();
+    }
+
+    function cap(s) { return s[0].toUpperCase() + s.slice(1); }
+
+    function renderChoices() {
+      stopLoop();
+      runState = null;
+      document.getElementById("choosePanel").classList.remove("hidden");
+      document.getElementById("drivePanel").classList.add("hidden");
+      document.getElementById("chooseTitle").textContent = `שלב ${game.stage} (קושי ${game.stage}) – בחר 1 מתוך 3 אפשרויות`;
+
+      const grid = document.getElementById("choicesGrid");
+      grid.innerHTML = "";
+      game.choices.forEach(opt => {
+        const card = document.createElement("div");
+        card.className = "choice-card";
+        card.innerHTML = `
+          <div>
+            <div style="font-size:1.7rem;">${opt.icon} <strong>${opt.name}</strong></div>
+            <div class="gold" style="margin:4px 0;">סוג שלב מותאם: ${opt.mode}</div>
+            <p class="muted" style="margin:0;">${opt.desc}</p>
+          </div>
+          <button class="primary-btn" onclick="startLiveStage('${opt.id}')">התחל נהיגה בשלב ${opt.mode}</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function returnToChoose() {
+      stopLoop();
+      runState = null;
+      renderChoices();
+    }
+
+    function startLiveStage(optId) {
+      const opt = OPTIONS.find(o => o.id === optId) || game.choices[0];
+      document.getElementById("choosePanel").classList.add("hidden");
+      document.getElementById("drivePanel").classList.remove("hidden");
+      document.getElementById("driveHeading").textContent = `שלב ${game.stage} • ${opt.mode} עם ${opt.icon} ${opt.name}`;
+      document.getElementById("driveSub").textContent = `קושי ${game.stage} – 2 פגיעות במכשול אדום פוסלות ומחזירות להתחלת השלב!`;
+
+      const roadLeft = 170;
+      const roadWidth = 480;
+      const targetDistance = 2600 + game.stage * 550;
+
+      runState = {
+        opt,
+        roadLeft,
+        roadWidth,
+        playerX: canvas.width / 2,
+        playerY: canvas.height - 85,
+        vx: 0,
+        turbo: 100,
+        distance: 0,
+        targetDistance,
+        collectedTrophies: 0,
+        redHits: 0,
+        obstacles: [],
+        pickups: [],
+        spawnTimer: 0,
+        finished: false,
+        won: false,
+        dead: false
+      };
+
+      stopLoop();
+      lastTime = performance.now();
+      animId = requestAnimationFrame(loop);
+    }
+
+    function restartCurrentStage() {
+      if (!runState) return;
+      startLiveStage(runState.opt.id);
+    }
+
+    function stopLoop() {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      update(dt);
+      draw();
+      if (runState && !runState.finished) {
+        animId = requestAnimationFrame(loop);
+      }
+    }
+
+    function update(dt) {
+      if (!runState || runState.finished) return;
+      const s = runState;
+      const diffFactor = 1 + (game.stage - 1) * 0.14;
+
+      let boosting = false;
+      if (keys.boost && s.turbo > 2) {
+        boosting = true;
+        s.turbo = Math.max(0, s.turbo - 45 * dt);
+      } else {
+        s.turbo = Math.min(100, s.turbo + 22 * dt);
+      }
+
+      const baseSpeed = (250 + (keys.up ? 95 : 0) + (boosting ? 185 : 0)) * s.opt.speedMult * diffFactor;
+      s.distance += baseSpeed * dt;
+
+      const steerAccel = 1650 * s.opt.handleMult;
+      if (keys.left) s.vx -= steerAccel * dt;
+      if (keys.right) s.vx += steerAccel * dt;
+      if (!keys.left && !keys.right) s.vx *= Math.pow(0.001, dt);
+      s.vx = Math.max(-440, Math.min(440, s.vx));
+
+      s.playerX += s.vx * dt;
+      const minX = s.roadLeft + 26;
+      const maxX = s.roadLeft + s.roadWidth - 26;
+      if (s.playerX < minX) { s.playerX = minX; s.vx = 0; }
+      if (s.playerX > maxX) { s.playerX = maxX; s.vx = 0; }
+
+      s.spawnTimer -= dt * diffFactor;
+      if (s.spawnTimer <= 0) {
+        s.spawnTimer = Math.max(0.36, 0.88 - game.stage * 0.04);
+        const laneX = s.roadLeft + 36 + Math.random() * (s.roadWidth - 72);
+        if (Math.random() < 0.72) {
+          s.obstacles.push({ x: laneX, y: -30, w: 46, h: 28, speed: baseSpeed * 0.92 });
+        } else {
+          s.pickups.push({ x: laneX, y: -25, r: 14, speed: baseSpeed * 0.92 });
+        }
+      }
+
+      for (let i = s.obstacles.length - 1; i >= 0; i--) {
+        const ob = s.obstacles[i];
+        ob.y += ob.speed * dt;
+        const hitX = Math.abs(ob.x - s.playerX) < (ob.w / 2 + 16);
+        const hitY = Math.abs(ob.y - s.playerY) < (ob.h / 2 + 22);
+        if (hitX && hitY) {
+          s.redHits += 1;
+          s.turbo = Math.max(0, s.turbo - 30);
+          s.obstacles.splice(i, 1);
+
+          if (s.redHits >= MAX_RED_HITS) {
+            s.finished = true;
+            s.dead = true;
+            return;
+          }
+          continue;
+        }
+        if (ob.y > canvas.height + 50) s.obstacles.splice(i, 1);
+      }
+
+      for (let i = s.pickups.length - 1; i >= 0; i--) {
+        const pk = s.pickups[i];
+        pk.y += pk.speed * dt;
+        const dist = Math.hypot(pk.x - s.playerX, pk.y - s.playerY);
+        if (dist < pk.r + 24) {
+          s.collectedTrophies += 60 * game.stage;
+          s.pickups.splice(i, 1);
+          continue;
+        }
+        if (pk.y > canvas.height + 40) s.pickups.splice(i, 1);
+      }
+
+      if (s.distance >= s.targetDistance) {
+        s.finished = true;
+        s.won = true;
+        const stageReward = (140 + game.stage * 95) + s.collectedTrophies;
+        const oldTitle = getTitle();
+        game.trophies += stageReward;
+        const newTitle = getTitle();
+        s.lastReward = stageReward;
+        s.unlockedTitle = newTitle !== oldTitle ? newTitle : null;
+        game.stage += 1;
+        game.choices = drawThree();
+        saveGame();
+        refreshHUD();
+      }
+    }
+
+    function draw() {
+      if (!runState) return;
+      const s = runState;
+
+      if (s.opt.mode === "שחייה") {
+        ctx.fillStyle = "#082f49";
+      } else if (s.opt.mode === "תעופה") {
+        ctx.fillStyle = "#1e1b4b";
+      } else if (s.opt.mode === "טיפוס") {
+        ctx.fillStyle = "#271710";
+      } else {
+        ctx.fillStyle = "#0f172a";
+      }
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = s.opt.mode === "שחייה" ? "#0e7490" : "#1e293b";
+      ctx.fillRect(s.roadLeft, 0, s.roadWidth, canvas.height);
+
+      ctx.fillStyle = s.opt.accent;
+      ctx.fillRect(s.roadLeft - 6, 0, 6, canvas.height);
+      ctx.fillRect(s.roadLeft + s.roadWidth, 0, 6, canvas.height);
+
+      const dashOffset = (s.distance * 0.6) % 60;
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.setLineDash([24, 36]);
+      ctx.lineDashOffset = -dashOffset;
+      for (let lane = 1; lane <= 2; lane++) {
+        const lx = s.roadLeft + (s.roadWidth / 3) * lane;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, canvas.height);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      s.pickups.forEach(pk => {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🏆", pk.x, pk.y + 1);
+      });
+
+      s.obstacles.forEach(ob => {
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(ob.x - ob.w / 2, ob.y - ob.h / 2, ob.w, ob.h);
+        ctx.strokeStyle = "#fecaca";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ob.x - ob.w / 2, ob.y - ob.h / 2, ob.w, ob.h);
+      });
+
+      ctx.save();
+      ctx.translate(s.playerX, s.playerY);
+      ctx.rotate(s.vx * 0.00055);
+
+      if (game.equippedSkin) {
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = s.opt.color;
+      ctx.beginPath();
+      ctx.roundRect(-20, -28, 40, 56, 10);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(s.opt.icon, 0, 1);
+      ctx.restore();
+
+      const pct = Math.min(100, Math.round((s.distance / s.targetDistance) * 100));
+      const livesLeft = Math.max(0, MAX_RED_HITS - s.redHits);
+      ctx.fillStyle = "rgba(2, 6, 23, 0.82)";
+      ctx.fillRect(14, 14, 265, 92);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`התקדמות: ${pct}% | טורבו: ${Math.round(s.turbo)}%`, 265, 36);
+      ctx.fillStyle = livesLeft === 1 ? "#f87171" : "#4ade80";
+      ctx.fillText(`חיים נותרים: ${livesLeft}/${MAX_RED_HITS} (פגיעות אדומות: ${s.redHits}/${MAX_RED_HITS})`, 265, 58);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(`גביעים בשלב: +${s.collectedTrophies}`, 265, 82);
+
+      if (s.finished && s.dead) {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.9)";
+        ctx.fillRect(110, 105, 600, 230);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(110, 105, 600, 230);
+
+        ctx.fillStyle = "#ef4444";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("נפסלת! לקחת 2 מכשולים אדומים", canvas.width / 2, 152);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "18px sans-serif";
+        ctx.fillText(`מתחילים את שלב ${game.stage} מההתחלה.`, canvas.width / 2, 196);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 17px sans-serif";
+        ctx.fillText("לחץ כאן או הקש Enter כדי להתחיל את השלב שוב", canvas.width / 2, 275);
+      } else if (s.finished && s.won) {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+        ctx.fillRect(110, 110, 600, 220);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(110, 110, 600, 220);
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`השלמת את שלב ${s.opt.mode}!`, canvas.width / 2, 155);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "18px sans-serif";
+        ctx.fillText(`קיבלת +${s.lastReward.toLocaleString("he-IL")} גביעים!`, canvas.width / 2, 195);
+
+        if (s.unlockedTitle) {
+          ctx.fillStyle = "#67e8f9";
+          ctx.fillText(`תואר חדש נפתח: "${s.unlockedTitle}"!`, canvas.width / 2, 228);
+        }
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 17px sans-serif";
+        ctx.fillText("לחץ כאן או הקש Enter לשלב הבא (קושי עולה)", canvas.width / 2, 282);
+      }
+    }
+
+    canvas.addEventListener("click", () => {
+      if (!runState || !runState.finished) return;
+      if (runState.dead) restartCurrentStage();
+      else if (runState.won) renderChoices();
+    });
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowLeft", "KeyA"].includes(e.code)) keys.left = true;
+      if (["ArrowRight", "KeyD"].includes(e.code)) keys.right = true;
+      if (["ArrowUp", "KeyW"].includes(e.code)) keys.up = true;
+      if (e.code === "Space") { keys.boost = true; e.preventDefault(); }
+      if (e.code === "Enter" && runState && runState.finished) {
+        if (runState.dead) restartCurrentStage();
+        else if (runState.won) renderChoices();
+      }
+    });
+
+    window.addEventListener("keyup", e => {
+      if (["ArrowLeft", "KeyA"].includes(e.code)) keys.left = false;
+      if (["ArrowRight", "KeyD"].includes(e.code)) keys.right = false;
+      if (["ArrowUp", "KeyW"].includes(e.code)) keys.up = false;
+      if (e.code === "Space") keys.boost = false;
+    });
+
+    function bindHold(btnId, keyName) {
+      const el = document.getElementById(btnId);
+      const down = () => { keys[keyName] = true; el.classList.add("pressed"); };
+      const up = () => { keys[keyName] = false; el.classList.remove("pressed"); };
+      el.addEventListener("mousedown", down);
+      el.addEventListener("touchstart", e => { e.preventDefault(); down(); });
+      window.addEventListener("mouseup", up);
+      el.addEventListener("touchend", up);
+    }
+    bindHold("btnLeft", "left");
+    bindHold("btnRight", "right");
+    bindHold("btnBoost", "boost");
+
+    function renderShop() {
+      const grid = document.getElementById("shopGrid");
+      grid.innerHTML = "";
+      SHOP.forEach(item => {
+        const owned = game.owned.includes(item.id);
+        const eq = game.equippedSkin === item.id;
+        const div = document.createElement("div");
+        div.className = "card-item";
+        div.innerHTML = `
+          <div>
+            <div class="muted">${item.cat}</div>
+            <h3 style="margin:4px 0;">${item.name}</h3>
+            <p class="muted" style="margin:0;">${item.desc}</p>
+          </div>
+          <div>
+            <div class="gold" style="margin-bottom:6px;">${owned ? (eq ? "מצויד כעת" : "בבעלותך") : `🏆 ${item.price.toLocaleString("he-IL")}`}</div>
+            <button class="${owned ? "primary-btn" : "secondary-btn"}" style="width:100%" onclick="${owned ? `toggleEquip('${item.id}')` : `buyShop('${item.id}')`}">
+              ${owned ? (eq ? "הסר ציוד" : "צייד") : "קנה בגביעים"}
+            </button>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function buyShop(id) {
+      const item = SHOP.find(i => i.id === id);
+      if (!item || game.owned.includes(id)) return;
+      if (game.trophies < item.price) return alert("אין מספיק גביעים עדיין.");
+      game.trophies -= item.price;
+      game.owned.push(id);
+      game.equippedSkin = id;
+      saveGame();
+      refreshHUD();
+      renderShop();
+    }
+
+    function toggleEquip(id) {
+      game.equippedSkin = game.equippedSkin === id ? null : id;
+      saveGame();
+      renderShop();
+    }
+
+    function renderTitles() {
+      const grid = document.getElementById("titlesGrid");
+      grid.innerHTML = "";
+      [...TITLES].reverse().forEach(t => {
+        const unlocked = game.trophies >= t.req;
+        const div = document.createElement("div");
+        div.className = "card-item";
+        div.innerHTML = `
+          <div>
+            <strong style="font-size:1.05rem;">${unlocked ? "🏆 " : "🔒 "}${t.name}</strong>
+            <div class="gold" style="margin-top:4px;">${t.req.toLocaleString("he-IL")} גביעים</div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function cheatTrophies(n) {
+      game.trophies += n;
+      saveGame();
+      refreshHUD();
+      renderTitles();
+    }
+
+    function resetGame() {
+      localStorage.removeItem(SAVE_KEY);
+      game = { trophies: 0, stage: 1, owned: ["c_ace"], equippedSkin: null, choices: drawThree() };
+      saveGame();
+      refreshHUD();
+      renderChoices();
+      renderTitles();
+    }
+
+    loadGame();
+    refreshHUD();
+    renderChoices();
+  </script>
+</body>
+</html>
